@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tokmakçı</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#bfe8ff;font-family:Arial,sans-serif;touch-action:manipulation}
+#game{position:relative;width:100%;height:100%;max-width:600px;margin:auto;overflow:hidden;background:linear-gradient(#bfe8ff 0 45%,#dff4ff 45% 52%,#777 52% 100%)}
+.cloud{position:absolute;background:white;border-radius:999px;opacity:.75}
+.c1{width:100px;height:30px;top:12%;left:7%}.c2{width:130px;height:35px;top:22%;right:5%}
+.buildings{position:absolute;bottom:48%;left:0;width:100%;height:30%;display:flex;align-items:flex-end;gap:5px;opacity:.45}
+.buildings i{display:block;flex:1;background:#8ab4c9}.buildings i:nth-child(1){height:55%}.buildings i:nth-child(2){height:80%}.buildings i:nth-child(3){height:45%}.buildings i:nth-child(4){height:90%}.buildings i:nth-child(5){height:65%}.buildings i:nth-child(6){height:75%}
+#road{position:absolute;left:0;right:0;bottom:0;height:48%;background:#777}
+.lane{position:absolute;left:0;right:0;height:7px;background:#ddd;opacity:.65}
+.l1{top:30%}.l2{top:65%}
+#hud{position:absolute;z-index:20;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+.badge{background:#fff;padding:10px 14px;border-radius:14px;font-weight:800;box-shadow:0 3px 10px #0002}
+#hint{position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:17%;background:#fff;padding:9px 13px;border-radius:12px;font-weight:700;text-align:center;box-shadow:0 3px 10px #0002;white-space:nowrap}
+.char{position:absolute;z-index:10;width:74px;height:108px;transition:none}
+.body{position:absolute;bottom:18px;left:17px;width:40px;height:50px;border-radius:14px 14px 8px 8px;background:#222}
+.head{position:absolute;top:0;left:20px;width:34px;height:34px;border-radius:50%;background:#f2bd8c;border:2px solid #222}
+.eye{position:absolute;width:4px;height:4px;border-radius:50%;background:#222;top:14px}.e1{left:8px}.e2{left:21px}
+.leg{position:absolute;bottom:0;width:10px;height:28px;background:#222;border-radius:8px}.leg1{left:25px;transform:rotate(14deg)}.leg2{left:44px;transform:rotate(-14deg)}
+.arm{position:absolute;top:48px;width:9px;height:34px;background:#f2bd8c;border-radius:8px}.arm1{left:10px;transform:rotate(35deg)}.arm2{right:8px;transform:rotate(-35deg)}
+#girl{left:31%;bottom:42%;transform:scale(.9)}
+#girl .body{background:#f4f4f4}.hair{position:absolute;top:-3px;left:13px;width:48px;height:34px;background:#6b3f21;border-radius:50% 55% 35% 45%}
+#girl .head{z-index:2}.ponytail{position:absolute;top:2px;left:3px;width:22px;height:28px;background:#6b3f21;border-radius:50%}
+.enemy{left:58%;bottom:38%;transform:scale(.92)}
+.enemy .shirt{position:absolute;z-index:2;bottom:28px;left:20px;width:34px;height:22px;border-radius:7px;background:#fff;text-align:center;font-size:9px;font-weight:900;padding-top:6px}
+.enemy .body{background:#333}
+#player{left:77%;bottom:7%;transform:scale(1.05);z-index:12}
+#player .body{background:#111}
+.hammer{position:absolute;z-index:4;right:-13px;top:34px;width:46px;height:12px;background:#8a5a2b;border-radius:8px;transform:rotate(-48deg);transform-origin:left center}
+.hammer:after{content:"";position:absolute;right:-5px;top:-10px;width:30px;height:30px;background:#9a632e;border-radius:8px}
+#hitZone{position:absolute;z-index:15;right:0;bottom:0;width:52%;height:62%;background:transparent}
+#start,#over{position:absolute;z-index:50;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px}
+.panel{width:min(90%,420px);background:#fff;border-radius:22px;padding:28px;text-align:center;box-shadow:0 12px 35px #0005}
+h1{margin:0 0 8px;font-size:36px}.panel p{line-height:1.45}
+button{border:0;border-radius:15px;padding:14px 24px;font-size:18px;font-weight:800;background:#222;color:white}
+#over{display:none}.small{font-size:13px;opacity:.7}
+.flash{animation:bonk .18s ease}@keyframes bonk{50%{transform:translateX(-8px) rotate(-12deg)}}
+</style>
+</head>
+<body>
+<div id="game">
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="buildings"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="road"><div class="lane l1"></div><div class="lane l2"></div></div>
+  <div id="hud"><div class="badge">SKOR: <span id="score">0</span></div><div class="badge">🏆 <span id="best">0</span></div></div>
+  <div id="hint">Erkek yaklaşınca ekrana dokun! 🔨</div>
+
+  <div id="girl" class="char">
+    <div class="hair"></div><div class="ponytail"></div><div class="head"><i class="eye e1"></i><i class="eye e2"></i></div>
+    <div class="body"></div><div class="arm arm1"></div><div class="arm arm2"></div><div class="leg leg1"></div><div class="leg leg2"></div>
+  </div>
+
+  <div id="enemy" class="char enemy">
+    <div class="head"><i class="eye e1"></i><i class="eye e2"></i></div>
+    <div class="body"></div><div class="shirt" id="shirt">IG</div>
+    <div class="arm arm1"></div><div class="arm arm2"></div><div class="leg leg1"></div><div class="leg leg2"></div>
+  </div>
+
+  <div id="player" class="char">
+    <div class="head"><i class="eye e1"></i><i class="eye e2"></i></div>
+    <div class="body"></div><div class="arm arm1"></div><div class="arm arm2"></div><div class="leg leg1"></div><div class="leg leg2"></div>
+    <div class="hammer"></div>
+  </div>
+
+  <div id="hitZone"></div>
+
+  <div id="start"><div class="panel">
+    <h1>🔨 TOKMAKÇI</h1>
+    <p>Kızı yakalamaya çalışanları doğru anda tokmakla durdur.</p>
+    <p><b>Yeni erkekler sırayla gelir.</b><br>Her birinin tişörtü farklı sosyal medya temalıdır.</p>
+    <button id="startBtn">OYNA</button>
+    <p class="small">Mobil için tasarlanmış mini prototip</p>
+  </div></div>
+
+  <div id="over"><div class="panel">
+    <h1>GAME OVER</h1><p>Yakaladı! Skorun: <b id="finalScore">0</b></p>
+    <button id="againBtn">TEKRAR DENE</button>
+  </div></div>
+</div>
+<script>
+const enemy=document.getElementById('enemy'), shirt=document.getElementById('shirt');
+const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best');
+const start=document.getElementById('start'), over=document.getElementById('over');
+const hint=document.getElementById('hint'), player=document.getElementById('player');
+const logos=['IG','WA','TT','X','YT','TG'];
+let score=0,best=Number(localStorage.bestTokmak||0),running=false,enemyX=58,spawnTimer=0,last=0;
+bestEl.textContent=best;
+
+function reset(){
+  score=0; scoreEl.textContent=0; enemyX=58; spawnTimer=0; last=performance.now();
+  shirt.textContent=logos[Math.floor(Math.random()*logos.length)];
+  enemy.style.left=enemyX+'%'; enemy.style.display='block'; running=true;
+  start.style.display='none'; over.style.display='none'; hint.style.opacity=1;
+  requestAnimationFrame(loop);
+}
+function loop(t){
+  if(!running)return;
+  const dt=Math.min(40,t-last); last=t;
+  spawnTimer+=dt;
+  // Enemy moves toward the girl. As score rises, it gets faster.
+  enemyX -= (0.0048 + score*0.00045)*dt;
+  enemy.style.left=enemyX+'%';
+  if(enemyX < 35){
+    endGame(); return;
+  }
+  if(spawnTimer > Math.max(650,1700-score*35) && enemyX < 10){
+    spawnTimer=0; enemyX=60;
+    shirt.textContent=logos[score % logos.length];
+    enemy.style.left=enemyX+'%';
+  }
+  requestAnimationFrame(loop);
+}
+function hit(){
+  if(!running)return;
+  // Hit window: enemy is close enough to the player but hasn't reached the girl.
+  if(enemyX <= 70 && enemyX >= 42){
+    player.classList.remove('flash'); void player.offsetWidth; player.classList.add('flash');
+    score++; scoreEl.textContent=score; hint.style.opacity=.25;
+    enemy.style.display='none';
+    setTimeout(()=>{
+      if(!running)return;
+      enemyX=62; enemy.style.left=enemyX+'%'; enemy.style.display='block';
+      shirt.textContent=logos[(score-1)%logos.length];
+      hint.style.opacity=1;
+    }, Math.max(450,950-score*20));
+  } else {
+    // Early/late miss: small speed penalty.
+    enemyX-=1.5;
+  }
+}
+function endGame(){
+  running=false; document.getElementById('finalScore').textContent=score;
+  if(score>best){best=score;localStorage.bestTokmak=best;bestEl.textContent=best}
+  over.style.display='flex';
+}
+document.getElementById('startBtn').onclick=reset;
+document.getElementById('againBtn').onclick=reset;
+document.getElementById('hitZone').addEventListener('pointerdown',e=>{e.preventDefault();hit()});
+document.addEventListener('keydown',e=>{if(e.code==='Space')hit()});
+</script>
+</body>
+</html>
